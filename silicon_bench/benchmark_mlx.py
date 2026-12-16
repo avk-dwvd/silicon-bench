@@ -230,8 +230,8 @@ def sizes(
 
 
 class Reporter:
-    def __init__(self, path: Path, spec: dict[str, Any], config: dict[str, Any]):
-        self.f = path.open("w", encoding="utf-8")
+    def __init__(self, path: Path, spec: dict[str, Any], config: dict[str, Any], *, overwrite: bool = True):
+        self.f = path.open("w" if overwrite else "x", encoding="utf-8")
         self.seq = 0
         self.started = time.perf_counter()
         self.run_id = uuid.uuid4().hex
@@ -1206,12 +1206,20 @@ def main():
             f"raw output already exists: {out}; choose a new --output path or pass --overwrite"
         )
     out = out.resolve()
+    destinations = [out, Path(args.report).expanduser().resolve()]
+    if args.html:
+        destinations.append(Path(args.html).expanduser().resolve())
+    if len(set(destinations)) != len(destinations):
+        ap.error("--output, --report, and --html must be different files")
     out.parent.mkdir(parents=True, exist_ok=True)
     spec = detect()
     cfg = sizes(spec, "all", args.profile)
     cfg["benchmarks"] = sorted(selected)
     model_path = out.parent / "generated_ane_model.mlmodel"
-    rep = Reporter(out, spec, cfg)
+    try:
+        rep = Reporter(out, spec, cfg, overwrite=args.overwrite)
+    except FileExistsError:
+        ap.error(f"raw output already exists: {out}; choose a new --output path or pass --overwrite")
     benchmarks = [
         (
             "cpu",

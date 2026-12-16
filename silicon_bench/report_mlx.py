@@ -212,6 +212,8 @@ def _benchmark_table(results):
 
 
 def write_outputs(s, path: Path, html_path: Path | None = None):
+    if html_path and path.expanduser().resolve() == html_path.expanduser().resolve():
+        raise ValueError("JSON and HTML output paths must be different")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
         json.dumps(s, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
@@ -227,7 +229,7 @@ def write_outputs(s, path: Path, html_path: Path | None = None):
         training = (
             (
                 f"<p>{html.escape(fmt(transformer['training_tokens_per_second']))} synthetic tokens/s; "
-                f"{transformer.get('training_steps', '?')} timed steps, median {html.escape(fmt_seconds(transformer.get('training_median_step_seconds')))}. "
+                f"{html.escape(str(transformer.get('training_steps', '?')))} timed steps, median {html.escape(fmt_seconds(transformer.get('training_median_step_seconds')))}. "
                 "Training is synthetic and is not a fine-tuning result.</p>"
             )
             if transformer.get("training_tokens_per_second")
@@ -333,9 +335,9 @@ def write_outputs(s, path: Path, html_path: Path | None = None):
         )
         mem_detail = (
             (
-                f"<p>Memory-copy estimate: {fmt(mem.get('copy_gib_per_second'))} GiB/s copy throughput; "
-                f"{fmt(mem.get('estimated_memory_traffic_gib_per_second', mem.get('bandwidth_gib_per_second')))} GiB/s estimated read-plus-write traffic. "
-                f"{mem.get('threads', '?')} workers, {mem.get('buffer_bytes_each', 0) / 1024**2:.0f} MiB per buffer. {mem_note}</p>"
+                f"<p>Memory-copy estimate: {html.escape(fmt(mem.get('copy_gib_per_second')))} GiB/s copy throughput; "
+                f"{html.escape(fmt(mem.get('estimated_memory_traffic_gib_per_second', mem.get('bandwidth_gib_per_second'))))} GiB/s estimated read-plus-write traffic. "
+                f"{html.escape(str(mem.get('threads', '?')))} workers, {mem.get('buffer_bytes_each', 0) / 1024**2:.0f} MiB per buffer. {mem_note}</p>"
             )
             if mem
             else "<p>Memory copy benchmark not recorded.</p>"
@@ -343,19 +345,19 @@ def write_outputs(s, path: Path, html_path: Path | None = None):
         other_rows = []
         if cpumath:
             other_rows.append(
-                f"<tr><th>CPU process-pool math</th><td>{fmt(cpumath.get('operations_per_second'))} {html.escape(str(cpumath.get('unit', 'operations/s')))}</td><td>{cpumath.get('workers', '?')} workers; includes Python, scheduling, and IPC</td></tr>"
+                f"<tr><th>CPU process-pool math</th><td>{html.escape(fmt(cpumath.get('operations_per_second')))} {html.escape(str(cpumath.get('unit', 'operations/s')))}</td><td>{html.escape(str(cpumath.get('workers', '?')))} workers; includes Python, scheduling, and IPC</td></tr>"
             )
         if cpu:
             other_rows.append(
-                f"<tr><th>NumPy / BLAS matmul</th><td>{fmt(cpu.get('median_gflops'))} GFLOPS</td><td>provider {html.escape(str(cpu.get('blas_provider', 'unknown')))}; matrix {html.escape(str(cpu.get('matrix_size', 'unknown')))}</td></tr>"
+                f"<tr><th>NumPy / BLAS matmul</th><td>{html.escape(fmt(cpu.get('median_gflops')))} GFLOPS</td><td>provider {html.escape(str(cpu.get('blas_provider', 'unknown')))}; matrix {html.escape(str(cpu.get('matrix_size', 'unknown')))}</td></tr>"
             )
         if mlxmm:
             other_rows.append(
-                f"<tr><th>MLX GPU matmul</th><td>{fmt(mlxmm.get('median_gflops'))} GFLOPS</td><td>matrix {html.escape(str(mlxmm.get('matrix_size', 'unknown')))}; device {html.escape(str(mlxmm.get('device', 'unknown')))}</td></tr>"
+                f"<tr><th>MLX GPU matmul</th><td>{html.escape(fmt(mlxmm.get('median_gflops')))} GFLOPS</td><td>matrix {html.escape(str(mlxmm.get('matrix_size', 'unknown')))}; device {html.escape(str(mlxmm.get('device', 'unknown')))}</td></tr>"
             )
         if quant:
             other_rows.append(
-                f"<tr><th>MLX 4-bit layer</th><td>{fmt(quant.get('compression_ratio_estimate'))}× estimated storage reduction</td><td>relative MAE {fmt(quant.get('relative_mean_absolute_output_error', quant.get('mean_absolute_output_error')))}; median latency {html.escape(fmt_seconds(quant.get('inference_median_seconds')))}</td></tr>"
+                f"<tr><th>MLX 4-bit layer</th><td>{html.escape(fmt(quant.get('compression_ratio_estimate')))}× estimated storage reduction</td><td>relative MAE {html.escape(fmt(quant.get('relative_mean_absolute_output_error', quant.get('mean_absolute_output_error'))))}; median latency {html.escape(fmt_seconds(quant.get('inference_median_seconds')))}</td></tr>"
             )
         other_table = (
             "<table><tr><th>Workload</th><th>Result</th><th>Method / context</th></tr>"
@@ -425,6 +427,11 @@ def main():
     p.add_argument("--html", type=Path)
     a = p.parse_args()
     try:
+        inputs_and_outputs = [a.input.expanduser().resolve(), a.json.expanduser().resolve()]
+        if a.html:
+            inputs_and_outputs.append(a.html.expanduser().resolve())
+        if len(set(inputs_and_outputs)) != len(inputs_and_outputs):
+            raise ValueError("input, JSON, and HTML paths must be different")
         write_outputs(summarize_file(a.input), a.json, a.html)
     except (OSError, ValueError) as e:
         p.error(str(e))
