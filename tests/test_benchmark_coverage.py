@@ -328,6 +328,51 @@ class ReporterTests(unittest.TestCase):
                 ["run_start", "benchmark_start", "benchmark_result", "run_end"],
             )
 
+    def test_cli_coreml_uses_temporary_model_directory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            existing_model = root / "generated_ane_model.mlmodel"
+            existing_model.write_text("keep")
+            seen = []
+
+            def fake_coreml(cfg, model_path):
+                seen.append(model_path)
+                self.assertTrue(model_path.parent.is_dir())
+                model_path.write_text("temporary")
+                return bench.skip("test")
+
+            with (
+                mock.patch.object(
+                    sys,
+                    "argv",
+                    [
+                        "benchmark_mlx.py",
+                        "--only",
+                        "coreml",
+                        "--output",
+                        str(root / "raw.jsonl"),
+                        "--report",
+                        str(root / "summary.json"),
+                    ],
+                ),
+                mock.patch.object(
+                    bench,
+                    "detect",
+                    return_value={
+                        "logical_cpu_count": 1,
+                        "physical_cpu_count": 1,
+                        "ram_bytes": 2 * 1024**3,
+                        "mlx": {"available": False},
+                    },
+                ),
+                mock.patch.object(bench, "ane_bench", side_effect=fake_coreml),
+                contextlib.redirect_stdout(io.StringIO()),
+            ):
+                self.assertEqual(bench.main(), 0)
+            self.assertEqual(existing_model.read_text(), "keep")
+            self.assertEqual(len(seen), 1)
+            self.assertFalse(seen[0].parent.exists())
+
     def test_cli_skip_flag_records_skip_without_calling_workload(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -683,7 +728,8 @@ class ParserTests(unittest.TestCase):
             proc = subprocess.run(
                 [
                     sys.executable,
-                    str(Path(report_mlx.__file__)),
+                    "-m",
+                    "silicon_bench.report_mlx",
                     str(bad),
                     "--json",
                     str(root / "bad.json"),

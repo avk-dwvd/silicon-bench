@@ -12,12 +12,15 @@ import platform
 import statistics
 import subprocess
 import sys
+import tempfile
 import time
 import traceback
 import uuid
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
+
+from silicon_bench.files import require_distinct_paths
 
 VERSION = "1.1.0"
 MLX_IMPORT_ERROR: str | None = None
@@ -64,8 +67,8 @@ def sample_stats(samples: list[float]) -> dict[str, float]:
 def available_memory_bytes() -> int | None:
     """Best-effort estimate of immediately free/reclaimable memory; never requires privileges."""
     if sys.platform == "darwin":
-        text = cmdout(["vm_stat"])
-        page_size = int(cmdout(["sysctl", "-n", "vm.pagesize"]) or 0)
+        text = cmdout(["/usr/bin/vm_stat"])
+        page_size = int(cmdout(["/usr/sbin/sysctl", "-n", "vm.pagesize"]) or 0)
         if text and page_size:
             pages = 0
             for label in (
@@ -111,7 +114,7 @@ def detect() -> dict[str, Any]:
     mem = None
     try:
         if sys.platform == "darwin":
-            mem = int(cmdout(["sysctl", "-n", "hw.memsize"]) or 0)
+            mem = int(cmdout(["/usr/sbin/sysctl", "-n", "hw.memsize"]) or 0)
         else:
             for line in Path("/proc/meminfo").read_text().splitlines():
                 if line.startswith("MemTotal:"):
@@ -124,7 +127,9 @@ def detect() -> dict[str, Any]:
     physical = None
     if sys.platform == "darwin":
         try:
-            physical = int(cmdout(["sysctl", "-n", "hw.physicalcpu"]) or 0) or None
+            physical = (
+                int(cmdout(["/usr/sbin/sysctl", "-n", "hw.physicalcpu"]) or 0) or None
+            )
         except (ValueError, TypeError):
             physical = None
     try:
@@ -159,10 +164,10 @@ def detect() -> dict[str, Any]:
         "physical_cpu_count": physical,
         "ram_bytes": mem,
         "available_ram_bytes_estimate": available_memory_bytes(),
-        "mac_model": cmdout(["sysctl", "-n", "hw.model"])
+        "mac_model": cmdout(["/usr/sbin/sysctl", "-n", "hw.model"])
         if sys.platform == "darwin"
         else None,
-        "chip_name": cmdout(["sysctl", "-n", "machdep.cpu.brand_string"])
+        "chip_name": cmdout(["/usr/sbin/sysctl", "-n", "machdep.cpu.brand_string"])
         if sys.platform == "darwin"
         else None,
         "gpu_core_count": None,
@@ -230,7 +235,14 @@ def sizes(
 
 
 class Reporter:
-    def __init__(self, path: Path, spec: dict[str, Any], config: dict[str, Any], *, overwrite: bool = True):
+    def __init__(
+        self,
+        path: Path,
+        spec: dict[str, Any],
+        config: dict[str, Any],
+        *,
+        overwrite: bool = True,
+    ):
         self.f = path.open("w" if overwrite else "x", encoding="utf-8")
         self.seq = 0
         self.started = time.perf_counter()
@@ -1209,17 +1221,25 @@ def main():
     destinations = [out, Path(args.report).expanduser().resolve()]
     if args.html:
         destinations.append(Path(args.html).expanduser().resolve())
-    if len(set(destinations)) != len(destinations):
-        ap.error("--output, --report, and --html must be different files")
+    try:
+        require_distinct_paths(*destinations)
+    except ValueError as e:
+        ap.error(str(e))
     out.parent.mkdir(parents=True, exist_ok=True)
     spec = detect()
     cfg = sizes(spec, "all", args.profile)
     cfg["benchmarks"] = sorted(selected)
-    model_path = out.parent / "generated_ane_model.mlmodel"
+
+    def run_coreml():
+        with tempfile.TemporaryDirectory(prefix="silicon-bench-coreml-") as tmp:
+            return ane_bench(cfg, Path(tmp) / "generated_ane_model.mlmodel")
+
     try:
         rep = Reporter(out, spec, cfg, overwrite=args.overwrite)
     except FileExistsError:
-        ap.error(f"raw output already exists: {out}; choose a new --output path or pass --overwrite")
+        ap.error(
+            f"raw output already exists: {out}; choose a new --output path or pass --overwrite"
+        )
     benchmarks = [
         (
             "cpu",
@@ -1256,7 +1276,7 @@ def main():
             lambda: transformer_bench(cfg),
         ),
         ("quantization", "mlx_4bit_quantization", lambda: quant_bench(cfg)),
-        ("coreml", "coreml_prediction", lambda: ane_bench(cfg, model_path)),
+        ("coreml", "coreml_prediction", run_coreml),
     ]
     try:
         for key, name, fn in benchmarks:
@@ -1275,7 +1295,11 @@ def main():
     from silicon_bench.report_mlx import summarize_file, write_outputs
 
     summary = summarize_file(out)
-    write_outputs(summary, Path(args.report), Path(args.html) if args.html else None)
+    write_outputs(
+        summary,
+        Path(args.report).expanduser(),
+        Path(args.html).expanduser() if args.html else None,
+    )
     print(f"Raw data: {out}\nSummary: {Path(args.report).resolve()}")
     if args.html:
         print(f"HTML: {Path(args.html).resolve()}")

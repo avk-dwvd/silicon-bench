@@ -10,6 +10,12 @@ import math
 from pathlib import Path
 from typing import Any
 
+from silicon_bench.files import require_distinct_paths
+
+
+def _reject_json_constant(value: str):
+    raise ValueError(f"invalid JSON constant: {value}")
+
 
 def summarize_file(path: Path) -> dict[str, Any]:
     events = []
@@ -18,8 +24,11 @@ def summarize_file(path: Path) -> dict[str, Any]:
             if not line.strip():
                 continue
             try:
-                events.append(json.loads(line))
-            except json.JSONDecodeError as e:
+                event = json.loads(line, parse_constant=_reject_json_constant)
+                if not isinstance(event, dict):
+                    raise ValueError("event must be a JSON object")  # noqa: TRY004
+                events.append(event)
+            except ValueError as e:
                 raise ValueError(f"{path}:{lineno}: invalid JSON: {e}") from e
     start = next((e for e in events if e.get("type") == "run_start"), {})
     end = next((e for e in reversed(events) if e.get("type") == "run_end"), {})
@@ -212,13 +221,23 @@ def _benchmark_table(results):
 
 
 def write_outputs(s, path: Path, html_path: Path | None = None):
-    if html_path and path.expanduser().resolve() == html_path.expanduser().resolve():
-        raise ValueError("JSON and HTML output paths must be different")
+    if html_path:
+        require_distinct_paths(path, html_path)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
         json.dumps(s, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
-    print(render_text(s), end="")
+    # Untrusted benchmark fields must not send terminal control sequences.
+    text = render_text(s)
+    print(
+        "".join(
+            c
+            if c in "\n\t" or (c.isprintable() and not 0x7F <= ord(c) <= 0x9F)
+            else "?"
+            for c in text
+        ),
+        end="",
+    )
     if html_path:
         html_path.parent.mkdir(parents=True, exist_ok=True)
         r = s["benchmarks"]
@@ -427,12 +446,18 @@ def main():
     p.add_argument("--html", type=Path)
     a = p.parse_args()
     try:
-        inputs_and_outputs = [a.input.expanduser().resolve(), a.json.expanduser().resolve()]
+        inputs_and_outputs = [
+            a.input.expanduser().resolve(),
+            a.json.expanduser().resolve(),
+        ]
         if a.html:
             inputs_and_outputs.append(a.html.expanduser().resolve())
-        if len(set(inputs_and_outputs)) != len(inputs_and_outputs):
-            raise ValueError("input, JSON, and HTML paths must be different")
-        write_outputs(summarize_file(a.input), a.json, a.html)
+        require_distinct_paths(*inputs_and_outputs)
+        write_outputs(
+            summarize_file(a.input.expanduser()),
+            a.json.expanduser(),
+            a.html.expanduser() if a.html else None,
+        )
     except (OSError, ValueError) as e:
         p.error(str(e))
 

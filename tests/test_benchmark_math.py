@@ -141,16 +141,24 @@ class ReportingTests(unittest.TestCase):
                 report_mlx.summarize_file(raw)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 class OutputSafetyTests(unittest.TestCase):
     def test_benchmark_rejects_colliding_output_paths(self):
         with tempfile.TemporaryDirectory() as tmp:
             raw = Path(tmp) / "raw.jsonl"
             proc = subprocess.run(
-                [sys.executable, "benchmark_mlx.py", "--only", "cpu", "--output", str(raw), "--report", str(raw)],
-                capture_output=True, text=True, check=False,
+                [
+                    sys.executable,
+                    "benchmark_mlx.py",
+                    "--only",
+                    "cpu",
+                    "--output",
+                    str(raw),
+                    "--report",
+                    str(raw),
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
             )
             self.assertEqual(proc.returncode, 2)
             self.assertFalse(raw.exists())
@@ -158,22 +166,80 @@ class OutputSafetyTests(unittest.TestCase):
     def test_report_rejects_input_as_output(self):
         with tempfile.TemporaryDirectory() as tmp:
             raw = Path(tmp) / "raw.jsonl"
-            raw.write_text('{}\n')
+            raw.write_text("{}\n")
             proc = subprocess.run(
                 [sys.executable, "report_mlx.py", str(raw), "--json", str(raw)],
-                capture_output=True, text=True, check=False,
+                capture_output=True,
+                text=True,
+                check=False,
             )
             self.assertEqual(proc.returncode, 2)
-            self.assertEqual(raw.read_text(), '{}\n')
+            self.assertEqual(raw.read_text(), "{}\n")
 
     def test_report_escapes_workload_fields(self):
         import contextlib
         import io
-        malicious = '<script>alert(1)</script>'
-        summary = {"benchmarks": [{"name": "cpu_multithreaded", "workers": malicious, "operations_per_second": malicious}], "machine": {}, "config": {}, "counts": {"ok": 1, "skipped": 0, "error": 0}}
+
+        malicious = "<script>alert(1)</script>"
+        summary = {
+            "benchmarks": [
+                {
+                    "name": "cpu_multithreaded",
+                    "workers": malicious,
+                    "operations_per_second": malicious,
+                }
+            ],
+            "machine": {},
+            "config": {},
+            "counts": {"ok": 1, "skipped": 0, "error": 0},
+        }
         with tempfile.TemporaryDirectory() as tmp:
-            page = Path(tmp) / 'report.html'
+            page = Path(tmp) / "report.html"
             with contextlib.redirect_stdout(io.StringIO()):
-                report_mlx.write_outputs(summary, Path(tmp) / 'report.json', page)
+                report_mlx.write_outputs(summary, Path(tmp) / "report.json", page)
             self.assertNotIn(malicious, page.read_text())
-            self.assertIn('&lt;script&gt;', page.read_text())
+            self.assertIn("&lt;script&gt;", page.read_text())
+
+
+class DeeperSafetyTests(unittest.TestCase):
+    def test_hardlink_to_input_is_rejected(self):
+        import os
+
+        with tempfile.TemporaryDirectory() as tmp:
+            raw, output = Path(tmp) / "raw.jsonl", Path(tmp) / "output.json"
+            raw.write_text("{}\n")
+            os.link(raw, output)
+            proc = subprocess.run(
+                [sys.executable, "report_mlx.py", str(raw), "--json", str(output)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 2)
+            self.assertEqual(raw.read_text(), "{}\n")
+
+    def test_invalid_event_and_nonfinite_constant_are_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            raw = Path(tmp) / "raw.jsonl"
+            for value in ("[]", '{"value": NaN}'):
+                raw.write_text(value + "\n")
+                with self.assertRaisesRegex(ValueError, r"raw.jsonl:1: invalid JSON"):
+                    report_mlx.summarize_file(raw)
+
+    def test_terminal_control_characters_are_removed(self):
+        summary = {
+            "benchmarks": [{"name": "bad\x1b[31m", "status": "error"}],
+            "machine": {},
+            "config": {},
+            "counts": {"ok": 0, "skipped": 0, "error": 1},
+        }
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            contextlib.redirect_stdout(io.StringIO()) as output,
+        ):
+            report_mlx.write_outputs(summary, Path(tmp) / "summary.json")
+            self.assertNotIn("\x1b", output.getvalue())
+
+
+if __name__ == "__main__":
+    unittest.main()

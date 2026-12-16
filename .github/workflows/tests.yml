@@ -12,22 +12,33 @@ permissions:
 
 jobs:
   unit-and-parser-tests:
-    name: Unit and parser tests (Ubuntu)
+    name: Unit and parser tests (Python ${{ matrix.python-version }})
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.12', '3.13', '3.14']
     steps:
       - name: Check out repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Set up Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python-version }}
 
       - name: Install test dependency
         run: |
           python -m pip install --upgrade pip
           python -m pip install .
+
+      - name: Check installed commands outside the checkout
+        working-directory: ${{ runner.temp }}
+        run: |
+          silicon-bench --help
+          silicon-bench-report --help
+          python -c "import silicon_bench; print(silicon_bench.__file__)"
 
       - name: Compile Python files
         run: python -m py_compile benchmark_mlx.py report_mlx.py silicon_bench/*.py

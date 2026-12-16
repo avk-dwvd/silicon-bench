@@ -6,7 +6,8 @@ VENV := .venv314
 VENV_PYTHON := $(VENV)/bin/python
 VENV_CMAKE := $(VENV)/bin/cmake
 DEPS_STAMP := $(VENV)/.benchmark-deps-installed
-COREML_SOURCE := /private/tmp/benchmarker-coremltools-9.0
+COREML_TEMP_DIR := $(or $(shell /usr/bin/getconf DARWIN_USER_TEMP_DIR 2>/dev/null),$(HOME)/.cache/)
+COREML_SOURCE := $(COREML_TEMP_DIR)silicon-bench-coremltools-9.0
 COREML_BUILD := $(COREML_SOURCE)/build
 COREML_STAMP := .build/coremltools-py314-bindings-built
 
