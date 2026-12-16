@@ -6,11 +6,11 @@ Apple Silicon Benchmarker runs bounded, sequential CPU, memory-copy, MLX/Metal, 
 
 ```sh
 python -m pip install silicon-bench
-silicon-bench --help
-silicon-bench-report --help
+silicon-bench --profile quick --only cpu memory
+silicon-bench-report benchmark_raw.jsonl --json summary.json --html summary.html
 ```
 
-Install `silicon-bench[apple]` on Apple Silicon to also install MLX and Core ML Tools. Core ML native bindings may require the source-build setup below on Python 3.14. The package release version is separate from the benchmark suite measurement version recorded in results.
+Python 3.12 or newer is required. The base package installs NumPy; unsupported hardware workloads are skipped. On Apple Silicon, install `python -m pip install 'silicon-bench[apple]'` to also install MLX and Core ML Tools. Core ML native bindings may require the source-build setup below on Python 3.14. The package release version is separate from the benchmark suite measurement version recorded in results.
 
 ## Run from a fresh clone
 
@@ -28,7 +28,7 @@ make run
 - `results/summary-<timestamp>.json`: parsed human-readable summary
 - `results/summary-<timestamp>.html`: standalone HTML summary
 
-The first run takes longer because Core ML Tools and its native bindings are compiled locally. Its source/build tree is kept under `/private/tmp` so compiler linker flags work even when the repository path contains spaces. Later `make run` calls reuse the environment and build. PyTorch is not needed. Core ML is asked to use all compute units, but its public prediction API does not confirm that operations ran on the ANE.
+The first run takes longer because Core ML Tools and its native bindings are compiled locally. Its source/build tree is kept under the current user’s macOS temporary directory so compiler linker flags work even when the repository path contains spaces. Later `make run` calls reuse the environment and build. PyTorch is not needed. Core ML is asked to use all compute units, but its public prediction API does not confirm that operations ran on the ANE.
 
 To change output paths, pass Make variables, for example `make run RAW=results/m4pro.jsonl SUMMARY=results/m4pro.json HTML=results/m4pro.html`. The direct CLI supports `--profile quick|standard|thorough`, `--only cpu memory precision`, and `--skip-memory`; `--help` lists all choices. It refuses to replace an existing raw JSONL file unless `--overwrite` is supplied. `make setup` prepares the environment and Core ML bindings without running benchmarks.
 
@@ -37,10 +37,10 @@ The Makefile expects Apple Silicon macOS, Homebrew, Xcode Command Line Tools, Gi
 To parse an existing raw file independently:
 
 ```sh
-python report_mlx.py results/run.jsonl --json results/summary.json --html results/summary.html
+silicon-bench-report results/run.jsonl --json results/summary.json --html results/summary.html
 ```
 
-The benchmark program runs each selected benchmark to completion before starting the next. It flushes each JSONL event immediately. A benchmark failure is recorded and later benchmarks continue; execution status and numerical correctness are separate fields. The raw file contains machine/software metadata, adaptive configuration, timings/statistics, correctness checks, skip reasons, and bounded tracebacks. Known local home and repository path prefixes are scrubbed from exported data.
+The benchmark program runs each selected benchmark to completion before starting the next. It flushes each JSONL event immediately. A benchmark failure is recorded and later benchmarks continue; execution status and numerical correctness are separate fields. The raw file contains machine/software metadata, adaptive configuration, timings/statistics, correctness checks, skip reasons, and bounded tracebacks. Known local home and package path prefixes are scrubbed from exported data. Input and output paths must refer to distinct files, including through hard links. Existing JSON and HTML summaries are replaced. The generated Core ML model is stored in a temporary directory and removed after the benchmark.
 
 ## Included measurements
 
@@ -61,7 +61,7 @@ MLX/Metal hardware benchmarks require a compatible Apple Silicon Mac and a worki
 
 ## Privacy
 
-The program runs locally and does not send results anywhere. JSONL, JSON, and HTML outputs omit serial numbers, hardware UUIDs, and environment secrets. Known home and repository path prefixes are scrubbed; outputs identify the raw file by its basename. Review local benchmark files before publishing them.
+The program runs locally and does not send results anywhere. JSONL, JSON, and HTML outputs omit serial numbers, hardware UUIDs, and environment secrets. Known home and package path prefixes are scrubbed; outputs identify the raw file by its basename. Review local benchmark files before publishing them.
 
 ## Troubleshooting
 
@@ -81,7 +81,7 @@ Most unit tests do not require MLX or a GPU. Hardware integration smoke tests au
 
 ## License
 
-This project is licensed under the GNU General Public License, version 3. See LICENSE.
+This project is licensed under the [GNU General Public License, version 3](https://github.com/avk-dwvd/silicon-bench/blob/main/LICENSE).
 
 ### Documentation
 

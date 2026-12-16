@@ -4,13 +4,14 @@ Silicon Bench is a local, bounded benchmark suite for Apple Silicon. It runs wor
 
 The suite measures CPU process-pool math, memory copying, accelerated CPU matrix multiplication, MLX/Metal matrix and precision throughput, synthetic transformer work, MLX 4-bit quantization, and optional Core ML prediction. These measurements help compare workload-specific behavior across runs; they are not theoretical hardware peak claims.
 
-For a quick start on an Apple Silicon Mac with Homebrew and Xcode Command Line Tools installed:
+For a quick start with Python 3.12 or newer:
 
 ```sh
-git clone https://github.com/avk-dwvd/silicon-bench.git
-cd silicon-bench
-make run
+python -m pip install silicon-bench
+silicon-bench --profile quick --only cpu memory
 ```
+
+On Apple Silicon, install the optional hardware dependencies with `python -m pip install 'silicon-bench[apple]'`. The [setup guide](setup.md) also covers the source-build workflow for Core ML. Unsupported hardware workloads are skipped with a reason.
 
 Choose a guide to get started:
 
@@ -20,3 +21,5 @@ Choose a guide to get started:
 - [Contributing](contributing.md)
 
 [View the source on GitHub](https://github.com/avk-dwvd/silicon-bench).
+
+The project is distributed under the [GNU General Public License, version 3](https://github.com/avk-dwvd/silicon-bench/blob/main/LICENSE).

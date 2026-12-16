@@ -2,21 +2,15 @@
 
 ## Run the suite
 
-From the repository root, run the standard suite with:
+After [installing the package](setup.md), run:
 
 ```sh
-make run
+silicon-bench --profile quick --only cpu memory
 ```
 
-This prepares the environment if needed, then runs all supported categories sequentially. Each invocation uses timestamped paths under `results/`, so earlier measurements are not overwritten. To prepare without benchmarking, use `make setup`.
+Use `silicon-bench --help` and `silicon-bench-report --help` for the current options. The package requires Python 3.12 or newer. On Apple Silicon, install the `apple` extra for MLX and Core ML Tools.
 
-For direct control, use the Python environment created by the Makefile:
-
-```sh
-.venv314/bin/python benchmark_mlx.py --profile quick --only cpu memory
-```
-
-Run `python benchmark_mlx.py --help` (or `.venv314/bin/python benchmark_mlx.py --help`) for the current CLI help.
+For the source checkout's full native setup and timestamped outputs, run `make run` from the repository root; `make setup` prepares that environment without benchmarking.
 
 ## Workloads and options
 
@@ -31,7 +25,7 @@ Run `python benchmark_mlx.py --help` (or `.venv314/bin/python benchmark_mlx.py -
 - `quantization`: MLX 4-bit layer quantization and output-error measurement.
 - `coreml`: generated Core ML model prediction.
 
-Options supported by `benchmark_mlx.py`:
+Options supported by `silicon-bench`:
 
 | Option | Purpose |
 | --- | --- |
@@ -51,17 +45,17 @@ Examples:
 
 ```sh
 # Short CPU and memory run
-.venv314/bin/python benchmark_mlx.py --profile quick --only cpu memory
+silicon-bench --profile quick --only cpu memory
 
 # Standard run excluding MLX and Core ML categories
-.venv314/bin/python benchmark_mlx.py --only cpu memory cpu-matmul
+silicon-bench --only cpu memory cpu-matmul
 
 # Save to explicitly named files
-.venv314/bin/python benchmark_mlx.py --only cpu --output results/cpu.jsonl \
+silicon-bench --only cpu --output results/cpu.jsonl \
   --report results/cpu-summary.json --html results/cpu-summary.html
 
 # Summarize an existing raw run independently
-.venv314/bin/python report_mlx.py results/run.jsonl \
+silicon-bench-report results/run.jsonl \
   --json results/summary.json --html results/summary.html
 ```
 
@@ -72,6 +66,8 @@ make run RAW=results/m4pro.jsonl SUMMARY=results/m4pro.json HTML=results/m4pro.h
 ```
 
 ## Results and interpretation
+
+Input, JSON, and HTML paths must refer to different files, including hard links. Existing raw JSONL is protected unless `--overwrite` is supplied; JSON and HTML output files are replaced. A generated Core ML model is held in a temporary directory and removed after its benchmark.
 
 Raw JSONL records machine and software metadata, configuration, per-benchmark timings and statistics, correctness results, skip reasons, and bounded tracebacks. JSON and optional HTML are summaries of those events. A benchmark error is recorded and later benchmarks continue; execution status and numerical correctness are separate. The command returns a failure status if any benchmark has an error or failed correctness.
 

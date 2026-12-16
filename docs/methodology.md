@@ -1,6 +1,6 @@
 # Benchmark methodology
 
-This document describes benchmark suite version 1.1.0. JSONL is the source record; JSON and HTML are summaries of those events.
+This document describes benchmark measurement suite version 1.1.0, which is tracked separately from the pip package release version. JSONL is the source record; JSON and HTML are summaries of those events.
 
 ## Timing and statistics
 
@@ -60,7 +60,7 @@ A seeded synthetic FP32 Linear layer is compared with its MLX 4-bit QuantizedLin
 
 ### Core ML prediction
 
-The suite creates a small 128-element input model with a 128×128 dense layer and ReLU, validates predictions against a NumPy reference, and requests ComputeUnit.ALL. Model creation, saving, load/compile, and two warmup predictions are excluded from the seven measured prediction calls. Core ML's public Python prediction API does not provide reliable per-operation placement confirmation; ANE execution remains unverified.
+The suite creates a small 128-element input model with a 128×128 dense layer and ReLU, validates predictions against a NumPy reference, and requests ComputeUnit.ALL. The generated model is saved in a private temporary directory and removed after the workload. Model creation, saving, load/compile, and two warmup predictions are excluded from the seven measured prediction calls. Core ML's public Python prediction API does not provide reliable per-operation placement confirmation; ANE execution remains unverified.
 
 ## Correctness and status
 

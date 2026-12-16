@@ -1,15 +1,29 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "silicon-bench"
-version = "1.0.0"
+version = "1.0.1"
 description = "Local, bounded Apple Silicon benchmark and reporting suite"
 readme = "README.md"
 requires-python = ">=3.12"
-license = {file = "LICENSE"}
+license = "GPL-3.0-only"
+license-files = ["LICENSE"]
 dependencies = ["numpy>=1.26"]
+authors = [{name = "Advik D"}]
+keywords = ["apple-silicon", "benchmark", "mlx", "metal", "coreml"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: System :: Benchmark",
+    "Topic :: Scientific/Engineering",
+]
 
 [project.optional-dependencies]
 apple = ["mlx>=0.20; sys_platform == 'darwin' and platform_machine == 'arm64'", "coremltools==9.0; sys_platform == 'darwin' and platform_machine == 'arm64'"]
@@ -20,6 +34,8 @@ silicon-bench-report = "silicon_bench.report_mlx:main"
 
 [project.urls]
 Homepage = "https://github.com/avk-dwvd/silicon-bench"
+Documentation = "https://avk-dwvd.github.io/silicon-bench/"
+Issues = "https://github.com/avk-dwvd/silicon-bench/issues"
 
 [tool.setuptools.packages.find]
 include = ["silicon_bench*"]
