@@ -47,4 +47,4 @@ Submit documentation changes through pull requests. GitHub Actions validates doc
 
 ## Benchmark contributions
 
-Benchmark implementations live in `benchmark_mlx.py`; result parsing and presentation live in `report_mlx.py`, with portable and hardware smoke tests under `tests/`. Keep new workloads bounded and sequential, validate numerical results where applicable, and record unsupported or failed work with clear reasons. Update [methodology](methodology.md) and the README when changing formulas, timing, adaptive sizing, or result interpretation. Measurements should remain local; do not add telemetry or upload behavior.
+Benchmark implementations live in `silicon_bench/benchmark_mlx.py`; result parsing and presentation live in `silicon_bench/report_mlx.py`, with portable and hardware smoke tests under `tests/`. Keep new workloads bounded and sequential, validate numerical results where applicable, and record unsupported or failed work with clear reasons. Update [methodology](methodology.md) and the README when changing formulas, timing, adaptive sizing, or result interpretation. Measurements should remain local; do not add telemetry or upload behavior.

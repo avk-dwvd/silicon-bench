@@ -10,8 +10,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import benchmark_mlx as bench
-import report_mlx
+from silicon_bench import benchmark_mlx as bench
+from silicon_bench import report_mlx
 
 
 class PlatformAndConfigurationTests(unittest.TestCase):
@@ -384,7 +384,7 @@ class ParserTests(unittest.TestCase):
         )
 
     def test_summarize_new_schema_counts_statuses_and_sanitizes_paths(self):
-        project = str(Path(bench.__file__).resolve().parent)
+        project = str(Path(bench.__file__).resolve().parent.parent)
         events = [
             {
                 "type": "run_start",

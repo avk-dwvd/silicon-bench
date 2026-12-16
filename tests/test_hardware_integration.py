@@ -5,7 +5,7 @@ import unittest
 import warnings
 from pathlib import Path
 
-import benchmark_mlx as bench
+from silicon_bench import benchmark_mlx as bench
 
 
 def mlx_gpu_ready():

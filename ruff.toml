@@ -2,4 +2,4 @@
 # Ruff configuration for silicon-bench
 
 [lint.per-file-ignores]
-"benchmark_mlx.py" = ["BLE001"]
+"silicon_bench/benchmark_mlx.py" = ["BLE001"]

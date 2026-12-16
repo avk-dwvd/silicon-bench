@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "silicon-bench"
+version = "1.0.0"
+description = "Local, bounded Apple Silicon benchmark and reporting suite"
+readme = "README.md"
+requires-python = ">=3.12"
+license = {file = "LICENSE"}
+dependencies = ["numpy>=1.26"]
+
+[project.optional-dependencies]
+apple = ["mlx>=0.20; sys_platform == 'darwin' and platform_machine == 'arm64'", "coremltools==9.0; sys_platform == 'darwin' and platform_machine == 'arm64'"]
+
+[project.scripts]
+silicon-bench = "silicon_bench.benchmark_mlx:main"
+silicon-bench-report = "silicon_bench.report_mlx:main"
+
+[project.urls]
+Homepage = "https://github.com/avk-dwvd/silicon-bench"
+
+[tool.setuptools.packages.find]
+include = ["silicon_bench*"]

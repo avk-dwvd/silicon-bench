@@ -6,8 +6,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import benchmark_mlx as bench
-import report_mlx
+from silicon_bench import benchmark_mlx as bench
+from silicon_bench import report_mlx
 
 
 class BenchmarkMathTests(unittest.TestCase):
@@ -79,7 +79,7 @@ class ReportingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             raw = Path(tmp) / "existing.jsonl"
             raw.write_text("preserve this")
-            script = Path(bench.__file__)
+            script = Path(__file__).resolve().parents[1] / "benchmark_mlx.py"
             proc = subprocess.run(
                 [sys.executable, str(script), "--only", "cpu", "--output", str(raw)],
                 check=False,

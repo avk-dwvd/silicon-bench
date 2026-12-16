@@ -25,10 +25,12 @@ jobs:
           python-version: "3.12"
 
       - name: Install test dependency
-        run: python -m pip install --upgrade pip "numpy>=1.26"
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install .
 
       - name: Compile Python files
-        run: python -m py_compile benchmark_mlx.py report_mlx.py
+        run: python -m py_compile benchmark_mlx.py report_mlx.py silicon_bench/*.py
 
       - name: Run unit, parser, and integration tests
         run: python -m unittest discover -s tests -v

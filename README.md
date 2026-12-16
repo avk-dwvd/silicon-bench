@@ -2,6 +2,16 @@
 
 Apple Silicon Benchmarker runs bounded, sequential CPU, memory-copy, MLX/Metal, synthetic transformer, quantization, and optional Core ML measurements. It writes machine-readable JSONL plus human-readable JSON and standalone HTML reports. It does not upload results.
 
+## Install with pip
+
+```sh
+python -m pip install silicon-bench
+silicon-bench --help
+silicon-bench-report --help
+```
+
+Install `silicon-bench[apple]` on Apple Silicon to also install MLX and Core ML Tools. Core ML native bindings may require the source-build setup below on Python 3.14. The package release version is separate from the benchmark suite measurement version recorded in results.
+
 ## Run from a fresh clone
 
 On an Apple Silicon Mac, install Homebrew and Xcode Command Line Tools first. Then clone the repo and run `make run`:
