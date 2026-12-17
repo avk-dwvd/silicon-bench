@@ -96,3 +96,7 @@ brew install mkdocs
 ```
 
 Preview changes with `mkdocs serve` and validate them with `mkdocs build --strict`. Submit documentation changes through pull requests. GitHub Actions validates documentation changes on PRs and publishes them automatically when merged into the default branch.
+
+Copyright © 2026 [avk-dwvd](https://github.com/avk-dwvd).
+
+<img width="120" height="120" alt="AVKAvatar" src="https://github.com/user-attachments/assets/49e2d072-c322-42e1-ba2f-fc36fe8724c4" />
