@@ -47,6 +47,36 @@ class PlatformAndConfigurationTests(unittest.TestCase):
         ):
             self.assertIsNone(bench.available_memory_bytes())
 
+    def test_gpu_core_count_parses_apple_gpu_and_handles_missing_or_ambiguous_data(
+        self,
+    ):
+        cases = [
+            (
+                '{"SPDisplaysDataType": [{"spdisplays_vendor": "sppci_vendor_Apple", "sppci_cores": "16"}]}',
+                16,
+            ),
+            (
+                '{"SPDisplaysDataType": [{"spdisplays_vendor": "other", "sppci_cores": "32"}]}',
+                None,
+            ),
+            (
+                '{"SPDisplaysDataType": [{"spdisplays_vendor": "sppci_vendor_Apple", "sppci_cores": true}]}',
+                None,
+            ),
+            (
+                '{"SPDisplaysDataType": [{"spdisplays_vendor": "sppci_vendor_Apple", "sppci_cores": "16"}, {"spdisplays_vendor": "sppci_vendor_Apple", "sppci_cores": "20"}]}',
+                None,
+            ),
+            ("not-json", None),
+            (None, None),
+        ]
+        for response, expected in cases:
+            with (
+                self.subTest(response=response),
+                mock.patch.object(bench, "cmdout", return_value=response),
+            ):
+                self.assertEqual(bench.gpu_core_count(), expected)
+
     def test_detect_reports_expected_metadata_shape_without_assuming_hardware(self):
         prior_import_error = bench.MLX_IMPORT_ERROR
         try:

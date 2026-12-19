@@ -28,10 +28,10 @@ MLX_IMPORT_ERROR: str | None = None
 os.environ["MLX_ENABLE_TF32"] = "0"
 
 
-def cmdout(args: list[str]) -> str | None:
+def cmdout(args: list[str], *, timeout: int = 4) -> str | None:
     try:
         return subprocess.check_output(
-            args, text=True, stderr=subprocess.DEVNULL, timeout=4
+            args, text=True, stderr=subprocess.DEVNULL, timeout=timeout
         ).strip()
     except (
         OSError,
@@ -109,6 +109,31 @@ def sanitize_public_value(value: Any) -> Any:
     return value
 
 
+def gpu_core_count() -> int | None:
+    """Return the core count only when one Apple GPU is identified unambiguously."""
+    text = cmdout(
+        ["/usr/sbin/system_profiler", "SPDisplaysDataType", "-json"], timeout=15
+    )
+    if not text:
+        return None
+    try:
+        displays = json.loads(text).get("SPDisplaysDataType", [])
+        apple = [
+            d for d in displays if d.get("spdisplays_vendor") == "sppci_vendor_Apple"
+        ]
+        if len(apple) != 1:
+            return None
+        value = apple[0].get("sppci_cores")
+        if isinstance(value, bool):
+            return None
+        if isinstance(value, int) or (isinstance(value, str) and value.isdecimal()):
+            count = int(value)
+            return count if count > 0 else None
+        return None
+    except (ValueError, TypeError, AttributeError):
+        return None
+
+
 def detect() -> dict[str, Any]:
     global MLX_IMPORT_ERROR
     mem = None
@@ -170,7 +195,7 @@ def detect() -> dict[str, Any]:
         "chip_name": cmdout(["/usr/sbin/sysctl", "-n", "machdep.cpu.brand_string"])
         if sys.platform == "darwin"
         else None,
-        "gpu_core_count": None,
+        "gpu_core_count": gpu_core_count() if sys.platform == "darwin" else None,
         "power_mode": None,
         "thermal_state": None,
         "mlx": mlx,
