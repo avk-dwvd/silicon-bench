@@ -68,7 +68,7 @@ Each benchmark result separates execution status from correctness status. Numeri
 
 ## Example results
 
-The [sanitized M4 Pro example run](examples.md) shows the raw events and reports produced by these workloads. It is a single workload-specific observation, not a hardware peak claim.
+The [sanitized example runs](examples.md) show raw events and reports produced by these workloads. They are workload-specific observations, not hardware peak claims.
 
 ## Comparisons and limitations
 

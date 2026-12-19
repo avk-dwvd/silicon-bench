@@ -67,7 +67,7 @@ make run RAW=results/m4pro.jsonl SUMMARY=results/m4pro.json HTML=results/m4pro.h
 
 ## Example output
 
-See the [sanitized M4 Pro example run](examples.md) for a raw JSONL file and matching JSON and HTML reports.
+See the [sanitized example runs](examples.md) for raw JSONL files and matching JSON and HTML reports.
 
 ## Results and interpretation
 

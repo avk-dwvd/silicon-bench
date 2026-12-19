@@ -1,14 +1,10 @@
-# Example run: M4 Pro with 24 GB memory
+# Example runs
 
-This sanitized standard-profile run contains all eight benchmark categories. It is an example of the suite's output and does not represent a theoretical hardware peak or guarantee results on another machine.
+Browse the [examples directory](https://github.com/avk-dwvd/silicon-bench/tree/main/examples) for sanitized benchmark runs. Each machine has its own subdirectory with the raw JSONL events and matching JSON and HTML summaries. Download an HTML file and open it locally in a browser to view the report.
 
-- [Raw benchmark events (JSONL)](https://github.com/avk-dwvd/silicon-bench/blob/main/examples/M4pro24/benchmark_raw.jsonl)
-- [JSON summary](https://github.com/avk-dwvd/silicon-bench/blob/main/examples/M4pro24/benchmark_report.json)
-- [Standalone HTML report](https://github.com/avk-dwvd/silicon-bench/blob/main/examples/M4pro24/report.html) — download the file from GitHub and open it locally in a browser.
+Run identifiers and timestamps were replaced with placeholders; benchmark measurements and hardware/software details were retained. Treat the results as workload-specific observations, not theoretical hardware peak claims. See the [methodology](methodology.md) for timing, correctness checks, and comparison limits.
 
-The JSON and HTML reports were regenerated from the sanitized JSONL. Run identifiers and timestamps were replaced with placeholders; the workload measurements and hardware/software details were retained. The results include synthetic transformer workloads, and Core ML execution on the ANE was not verified. See the [methodology](methodology.md) for timing, correctness checks, and comparison limits.
-
-To generate your own summaries from the raw example after downloading it:
+To generate your own summaries from a downloaded raw example:
 
 ```sh
 silicon-bench-report benchmark_raw.jsonl --json summary.json --html summary.html

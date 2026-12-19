@@ -18,7 +18,7 @@ Choose a guide to get started:
 - [Setup](setup.md)
 - [Running Benchmarks](running.md)
 - [Methodology](methodology.md)
-- [Example run](examples.md)
+- [Example runs](examples.md)
 - [Contributing](contributing.md)
 
 [View the source on GitHub](https://github.com/avk-dwvd/silicon-bench).
