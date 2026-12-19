@@ -71,6 +71,7 @@ class ReportingTests(unittest.TestCase):
             reporter.run("unsupported", lambda: bench.skip("feature unavailable"))
             reporter.close()
             parsed = report_mlx.summarize_file(raw)
+            self.assertEqual(parsed["schema_version"], 3)
             self.assertEqual(parsed["counts"]["skipped"], 1)
             self.assertEqual(parsed["benchmarks"][0]["execution_status"], "skipped")
             self.assertEqual(parsed["benchmarks"][0]["reason"], "feature unavailable")

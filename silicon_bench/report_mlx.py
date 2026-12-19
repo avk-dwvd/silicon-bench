@@ -10,6 +10,7 @@ import math
 from pathlib import Path
 from typing import Any
 
+from silicon_bench import SCHEMA_VERSION
 from silicon_bench.files import require_distinct_paths
 
 
@@ -65,7 +66,7 @@ def summarize_file(path: Path) -> dict[str, Any]:
     machine = scrub(start.get("machine", {}))
     config = scrub(start.get("config", {}))
     return {
-        "schema_version": 2,
+        "schema_version": SCHEMA_VERSION,
         "source": path.name,
         "run_id": start.get("run_id"),
         "started_at": start.get("timestamp"),

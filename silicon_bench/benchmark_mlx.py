@@ -20,9 +20,10 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from silicon_bench import SCHEMA_VERSION
 from silicon_bench.files import require_distinct_paths
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 MLX_IMPORT_ERROR: str | None = None
 # Keep the FP32 benchmark on full precision; MLX can use reduced precision otherwise.
 os.environ["MLX_ENABLE_TF32"] = "0"
@@ -352,7 +353,7 @@ class Reporter:
 
     def write(self, x):
         self.seq += 1
-        x = {"schema_version": 2, "sequence": self.seq, **x}
+        x = {"schema_version": SCHEMA_VERSION, "sequence": self.seq, **x}
         x = sanitize_public_value(x)
         self.f.write(json.dumps(x, default=str, allow_nan=False) + "\n")
         self.f.flush()
