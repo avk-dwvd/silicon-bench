@@ -66,6 +66,10 @@ The suite creates a small 128-element input model with a 128×128 dense layer an
 
 Each benchmark result separates execution status from correctness status. Numerical checks are workload-specific: exact all-ones BLAS output, finite checks and references for MLX matmuls, actual parameter changes and finite gradients for transformer training, output error for quantization, and NumPy-reference validation for Core ML. A completed workload can still be marked failed_correctness. Unsupported features are skipped; memory allocation failure is recorded as a resource skip; uncaught execution errors are error.
 
+## Example results
+
+The [sanitized M4 Pro example run](examples.md) shows the raw events and reports produced by these workloads. It is a single workload-specific observation, not a hardware peak claim.
+
 ## Comparisons and limitations
 
 Compare only runs with matching suite version, workload name, profile, matrix dimensions, precision, sequence/batch sizes, worker counts, quantization method, and timing fields. Hardware model, OS, power/thermal conditions, background load, BLAS provider/threading, and MLX version also matter. A matching unit alone does not make two results comparable.

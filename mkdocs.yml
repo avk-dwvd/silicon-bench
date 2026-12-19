@@ -9,5 +9,6 @@ nav:
   - Setup: setup.md
   - Running Benchmarks: running.md
   - Methodology: methodology.md
+  - Example Run: examples.md
   - Contributing: contributing.md
   - License: https://github.com/avk-dwvd/silicon-bench/blob/main/LICENSE

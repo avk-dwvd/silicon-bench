@@ -65,6 +65,10 @@ The Makefile supports output overrides too, for example:
 make run RAW=results/m4pro.jsonl SUMMARY=results/m4pro.json HTML=results/m4pro.html
 ```
 
+## Example output
+
+See the [sanitized M4 Pro example run](examples.md) for a raw JSONL file and matching JSON and HTML reports.
+
 ## Results and interpretation
 
 Input, JSON, and HTML paths must refer to different files, including hard links. Existing raw JSONL is protected unless `--overwrite` is supplied; JSON and HTML output files are replaced. A generated Core ML model is held in a temporary directory and removed after its benchmark.

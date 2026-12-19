@@ -46,6 +46,10 @@ silicon-bench-report results/run.jsonl --json results/summary.json --html result
 
 The benchmark program runs each selected benchmark to completion before starting the next. It flushes each JSONL event immediately. A benchmark failure is recorded and later benchmarks continue; execution status and numerical correctness are separate fields. The raw file contains machine/software metadata, adaptive configuration, timings/statistics, correctness checks, skip reasons, and bounded tracebacks. Known local home and package path prefixes are scrubbed from exported data. Input and output paths must refer to distinct files, including through hard links. Existing JSON and HTML summaries are replaced. The generated Core ML model is stored in a temporary directory and removed after the benchmark.
 
+## Example run
+
+Explore a sanitized standard-profile run on an Apple M4 Pro with 24 GB of memory: [raw JSONL](https://github.com/avk-dwvd/silicon-bench/blob/main/examples/M4pro24/benchmark_raw.jsonl), [JSON summary](https://github.com/avk-dwvd/silicon-bench/blob/main/examples/M4pro24/benchmark_report.json), and [standalone HTML report](https://github.com/avk-dwvd/silicon-bench/blob/main/examples/M4pro24/report.html). Download the HTML file and open it locally to view the report. Run identifiers and timestamps were replaced with placeholders; benchmark measurements and hardware details were retained. These are workload-specific results, not hardware peak claims.
+
 ## Included measurements
 
 - CPU-bound square-root loops in a process pool; throughput includes Python execution, process scheduling, and IPC.
