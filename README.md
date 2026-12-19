@@ -48,7 +48,7 @@ The benchmark program runs each selected benchmark to completion before starting
 
 ## Example runs
 
-Browse the [examples directory](https://github.com/avk-dwvd/silicon-bench/tree/main/examples) for sanitized runs, including raw JSONL, JSON summaries, and standalone HTML reports. Download an HTML file and open it locally to view it. Run identifiers and timestamps were replaced with placeholders; benchmark measurements and hardware details were retained. These are workload-specific results, not hardware peak claims.
+Browse the [examples directory](https://github.com/avk-dwvd/silicon-bench/tree/main/examples) for sanitized runs, including raw JSONL, JSON summaries, and standalone HTML reports. Directory names identify the chip, memory in GB, and profile, for example `M3pro18thorough`. Download an HTML file and open it locally to view it. Run identifiers and timestamps were replaced with placeholders; benchmark measurements and hardware details were retained. These are workload-specific results, not hardware peak claims.
 
 ## Included measurements
 
