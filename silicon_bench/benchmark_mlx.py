@@ -134,6 +134,65 @@ def gpu_core_count() -> int | None:
         return None
 
 
+def mac_power_source(text: str | None) -> str | None:
+    if not text:
+        return None
+    if "Now drawing from 'AC Power'" in text:
+        return "AC"
+    if "Now drawing from 'Battery Power'" in text:
+        return "battery"
+    return None
+
+
+def mac_process_power_state() -> tuple[bool | None, str | None]:
+    """Read NSProcessInfo without requiring PyObjC; unknown values remain unavailable."""
+    try:
+        import ctypes
+
+        ctypes.CDLL("/System/Library/Frameworks/Foundation.framework/Foundation")
+        objc = ctypes.CDLL("/usr/lib/libobjc.A.dylib")
+        objc.objc_getClass.argtypes = [ctypes.c_char_p]
+        objc.objc_getClass.restype = ctypes.c_void_p
+        objc.sel_registerName.argtypes = [ctypes.c_char_p]
+        objc.sel_registerName.restype = ctypes.c_void_p
+        pointer = ctypes.CFUNCTYPE(ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p)(
+            ("objc_msgSend", objc)
+        )
+        integer = ctypes.CFUNCTYPE(ctypes.c_long, ctypes.c_void_p, ctypes.c_void_p)(
+            ("objc_msgSend", objc)
+        )
+        boolean = ctypes.CFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)(
+            ("objc_msgSend", objc)
+        )
+        responds = ctypes.CFUNCTYPE(
+            ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p
+        )(("objc_msgSend", objc))
+        selector = lambda name: objc.sel_registerName(name.encode("ascii"))
+        cls = objc.objc_getClass(b"NSProcessInfo")
+        if not cls:
+            return None, None
+        info = pointer(cls, selector("processInfo"))
+        if not info:
+            return None, None
+
+        def read(name, call):
+            method = selector(name)
+            return (
+                call(info, method)
+                if responds(info, selector("respondsToSelector:"), method)
+                else None
+            )
+
+        low = read("isLowPowerModeEnabled", boolean)
+        thermal = read("thermalState", integer)
+        return (
+            low,
+            {0: "nominal", 1: "fair", 2: "serious", 3: "critical"}.get(thermal),
+        )
+    except (OSError, AttributeError, TypeError, ValueError):
+        return None, None
+
+
 def detect() -> dict[str, Any]:
     global MLX_IMPORT_ERROR
     mem = None
@@ -180,6 +239,12 @@ def detect() -> dict[str, Any]:
             "version": version,
             "reason": f"MLX import/device check failed: {MLX_IMPORT_ERROR}",
         }
+    power_source = None
+    low_power_mode = None
+    thermal_state = None
+    if sys.platform == "darwin":
+        power_source = mac_power_source(cmdout(["/usr/bin/pmset", "-g", "batt"]))
+        low_power_mode, thermal_state = mac_process_power_state()
     return {
         "platform": platform.platform(),
         "system": platform.system(),
@@ -196,8 +261,10 @@ def detect() -> dict[str, Any]:
         if sys.platform == "darwin"
         else None,
         "gpu_core_count": gpu_core_count() if sys.platform == "darwin" else None,
-        "power_mode": None,
-        "thermal_state": None,
+        "power_source": power_source,
+        "low_power_mode": low_power_mode,
+        "power_mode": "Low Power Mode" if low_power_mode else None,
+        "thermal_state": thermal_state,
         "mlx": mlx,
         "mlx_enable_tf32": os.environ.get("MLX_ENABLE_TF32"),
         "python": sys.version,

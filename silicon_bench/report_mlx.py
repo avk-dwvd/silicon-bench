@@ -337,6 +337,10 @@ def write_outputs(s, path: Path, html_path: Path | None = None):
             "Platform": m.get("platform", "unavailable"),
             "Python": m.get("python", "unavailable"),
             "MLX": m.get("mlx", {}).get("version", "unavailable"),
+            "Power source": m.get("power_source") or "unavailable",
+            "Low Power Mode": ("on" if m["low_power_mode"] else "off")
+            if m.get("low_power_mode") is not None
+            else "unavailable",
             "Power mode": m.get("power_mode") or "unavailable",
             "Thermal state": m.get("thermal_state") or "unavailable",
             "Suite": s.get("benchmark_suite_version", "unavailable"),

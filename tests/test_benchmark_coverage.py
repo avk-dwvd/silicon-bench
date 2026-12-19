@@ -77,6 +77,38 @@ class PlatformAndConfigurationTests(unittest.TestCase):
             ):
                 self.assertEqual(bench.gpu_core_count(), expected)
 
+    def test_mac_power_source_handles_ac_battery_and_unknown(self):
+        self.assertEqual(bench.mac_power_source("Now drawing from 'AC Power'\n"), "AC")
+        self.assertEqual(
+            bench.mac_power_source("Now drawing from 'Battery Power'\n"), "battery"
+        )
+        self.assertIsNone(bench.mac_power_source("unexpected"))
+        self.assertIsNone(bench.mac_power_source(None))
+
+    def test_detect_records_power_and_thermal_state(self):
+        with (
+            mock.patch.object(bench.sys, "platform", "darwin"),
+            mock.patch.object(
+                bench,
+                "cmdout",
+                side_effect=lambda args, **kw: (
+                    "Now drawing from 'AC Power'"
+                    if args[:2] == ["/usr/bin/pmset", "-g"]
+                    else None
+                ),
+            ),
+            mock.patch.object(
+                bench, "mac_process_power_state", return_value=(False, "fair")
+            ),
+            mock.patch.object(bench, "available_memory_bytes", return_value=None),
+            mock.patch.dict(sys.modules, {"mlx": None}),
+        ):
+            result = bench.detect()
+        self.assertEqual(result["power_source"], "AC")
+        self.assertIs(result["low_power_mode"], False)
+        self.assertEqual(result["thermal_state"], "fair")
+        self.assertIsNone(result["power_mode"])
+
     def test_detect_reports_expected_metadata_shape_without_assuming_hardware(self):
         prior_import_error = bench.MLX_IMPORT_ERROR
         try:
