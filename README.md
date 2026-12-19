@@ -1,3 +1,6 @@
+<img width="1476" height="757" alt="example TFLOPS report" src="https://github.com/user-attachments/assets/dc252979-4603-4810-97de-c3211f36e95f" />
+
+
 # Apple Silicon Benchmarker
 
 Apple Silicon Benchmarker runs bounded, sequential CPU, memory-copy, MLX/Metal, synthetic transformer, quantization, and optional Core ML measurements. It writes machine-readable JSONL plus human-readable JSON and standalone HTML reports. It does not upload results.
