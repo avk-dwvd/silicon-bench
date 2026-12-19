@@ -38,6 +38,7 @@ jobs:
         run: |
           silicon-bench --help
           silicon-bench-report --help
+          silicon-bench-setup --help
           python -c "import silicon_bench; print(silicon_bench.__file__)"
 
       - name: Compile Python files

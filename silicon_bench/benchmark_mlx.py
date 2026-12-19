@@ -1061,7 +1061,7 @@ def ane_bench(cfg, model_path: Path):
             return skip(
                 "Core ML Tools native prediction bindings are missing ("
                 + ", ".join(missing)
-                + "); compile the bindings for this Python environment as described in README.md"
+                + "); run silicon-bench-setup in this Python environment"
             )
     except Exception as e:
         return skip(
