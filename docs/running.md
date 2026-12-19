@@ -75,6 +75,8 @@ Input, JSON, and HTML paths must refer to different files, including hard links.
 
 Raw JSONL records machine and software metadata, configuration, per-benchmark timings and statistics, correctness results, skip reasons, and bounded tracebacks. JSON and optional HTML are summaries of those events. A benchmark error is recorded and later benchmarks continue; execution status and numerical correctness are separate. The command returns a failure status if any benchmark has an error or failed correctness.
 
+On macOS, the run-start metadata records an unambiguous Apple GPU core count, AC/battery source, Low Power Mode, and thermal state when available. These are snapshots; unavailable readings remain null. Memory-copy buffer sizes are based on installed RAM and the workload skips if its available-memory preflight indicates insufficient headroom.
+
 Treat measurements as workload-specific observations. They include framework, Python, scheduling, and synchronization overhead as described in the [methodology](methodology.md). They are not hardware peak ratings.
 
 ## Limitations and troubleshooting
