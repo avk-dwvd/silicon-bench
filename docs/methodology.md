@@ -1,6 +1,6 @@
 # Benchmark methodology
 
-This document describes benchmark measurement suite version 1.1.0, which is tracked separately from the pip package release version. JSONL is the source record; JSON and HTML are summaries of those events.
+This document describes benchmark measurement suite version 1.1.0, which is tracked separately from the pip package release version. JSONL is the source record; JSON and HTML are summaries of those events. On Apple Silicon, run `silicon-bench-setup` in the installed Python environment to prepare the optional hardware backends before benchmarking. Setup itself is not part of the measured workloads.
 
 ## Timing and statistics
 

@@ -24,6 +24,8 @@ Contributions are welcome. Keep changes focused and consistent with the existing
    python -m pip install -e .
    ```
 
+   On Apple Silicon, run `silicon-bench-setup` in that environment to prepare MLX and Core ML before running hardware smoke tests. The setup command may install CMake and build missing native bindings.
+
    ```sh
    python -m unittest discover -s tests -v
    ```
@@ -51,7 +53,7 @@ Submit documentation changes through pull requests. GitHub Actions validates doc
 
 ## Benchmark contributions
 
-Benchmark implementations live in `silicon_bench/benchmark_mlx.py`; result parsing and presentation live in `silicon_bench/report_mlx.py`, with portable and hardware smoke tests under `tests/`. Keep new workloads bounded and sequential, validate numerical results where applicable, and record unsupported or failed work with clear reasons. Update [methodology](methodology.md) and the README when changing formulas, timing, adaptive sizing, or result interpretation. Measurements should remain local; do not add telemetry or upload behavior.
+Apple backend setup lives in `silicon_bench/setup.py`. Benchmark implementations live in `silicon_bench/benchmark_mlx.py`; result parsing and presentation live in `silicon_bench/report_mlx.py`, with portable and hardware smoke tests under `tests/`. Keep new workloads bounded and sequential, validate numerical results where applicable, and record unsupported or failed work with clear reasons. Update [methodology](methodology.md) and the README when changing formulas, timing, adaptive sizing, or result interpretation. Measurements should remain local; do not add telemetry or upload behavior.
 
 ## Release process
 

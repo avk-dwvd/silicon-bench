@@ -11,7 +11,7 @@ python -m pip install silicon-bench
 silicon-bench --profile quick --only cpu memory
 ```
 
-On Apple Silicon, install the optional hardware dependencies with `python -m pip install 'silicon-bench[apple]'`. The [setup guide](setup.md) also covers the source-build workflow for Core ML. Unsupported hardware workloads are skipped with a reason.
+On Apple Silicon, run `silicon-bench-setup` after installation to prepare MLX and Core ML in that Python environment. See the [setup guide](setup.md) for prerequisites. Unsupported hardware workloads are skipped with a reason.
 
 Choose a guide to get started:
 

@@ -8,7 +8,7 @@ After [installing the package](setup.md), run:
 silicon-bench --profile quick --only cpu memory
 ```
 
-Use `silicon-bench --help` and `silicon-bench-report --help` for the current options. The package requires Python 3.12 or newer. On Apple Silicon, install the `apple` extra for MLX and Core ML Tools.
+Use `silicon-bench --help` and `silicon-bench-report --help` for the current options. The package requires Python 3.12 or newer. On Apple Silicon, run `silicon-bench-setup` in the same environment to prepare MLX and Core ML Tools.
 
 For the source checkout's full native setup and timestamped outputs, run `make run` from the repository root; `make setup` prepares that environment without benchmarking.
 

@@ -6,20 +6,17 @@ The project’s full `make setup` and `make run` workflow expects an Apple Silic
 
 ## Install from PyPI
 
-Python 3.12 or newer is required. Install the base package and run a short CPU benchmark:
+Python 3.12 or newer is required. On Apple Silicon macOS, install the package and prepare its backends in the same Python environment:
 
 ```sh
 python -m pip install silicon-bench
+silicon-bench-setup
 silicon-bench --profile quick --only cpu
 ```
 
-On Apple Silicon macOS, install optional MLX and Core ML Tools dependencies with:
+Pip installs NumPy, MLX and Core ML Tools on Apple Silicon. The setup command checks their imports and builds missing Core ML native bindings for the interpreter that runs the command. When a build is needed it installs CMake into that environment and requires Git, Xcode Command Line Tools, Python headers and library, and network access. The temporary source and build files are removed afterward. Setup can take time and can be rerun; it skips the build if native bindings already work.
 
-```sh
-python -m pip install 'silicon-bench[apple]'
-```
-
-Core ML Tools may lack native prediction bindings on Python 3.14; the source-build workflow below prepares those bindings. Unsupported backends are reported as skipped. `silicon-bench --help` and `silicon-bench-report --help` list the installed commands.
+Use an activated virtual environment so `python`, `pip` and `silicon-bench-setup` refer to the same installation. To choose an interpreter explicitly, run `python -m silicon_bench.setup` with that interpreter. The `apple` extra is retained for compatibility. On other platforms install the base package and skip Apple setup; unavailable hardware workloads are reported as skipped. `silicon-bench --help` and `silicon-bench-report --help` list the installed commands.
 
 ## Source setup with native Core ML bindings
 
@@ -42,7 +39,7 @@ Core ML Tools may lack native prediction bindings on Python 3.14; the source-bui
    make setup
    ```
 
-   The Makefile installs Homebrew Python 3.14 if needed, creates `.venv314`, installs packages from the repository’s `requirements.txt` (NumPy, MLX, and Core ML Tools), and builds Core ML Tools’ native prediction bindings for that Python version. This initial build can take time. Its source and build tree are kept under the current user’s macOS temporary directory.
+   The Makefile installs Homebrew Python 3.14 if needed, creates `.venv314`, installs the project into it, and invokes the same setup command as the pip workflow. It builds Core ML native bindings for that Python if needed.
 
 4. Run a short benchmark as a functional check:
 
@@ -57,6 +54,6 @@ No PyTorch installation, model download, administrator access, account connectio
 ## Troubleshooting
 
 - If setup reports missing Xcode tools, run `xcode-select --install`, finish installation, then retry.
-- Setup needs network access to install Python packages and fetch the Core ML Tools 9.0 source. Retry `make setup` if a download fails.
-- Native Core ML modules are built for Python 3.14 and the current architecture; do not copy them between Python versions or architectures.
+- Setup needs network access to install Python packages and fetch the Core ML Tools 9.0 source. Retry `silicon-bench-setup` or `make setup` if a download fails.
+- Native Core ML modules are built for the interpreter running setup and the current architecture; do not copy them between Python versions or architectures.
 - The Makefile stops on non-Apple-Silicon or non-macOS systems. You can use the installed commands there, but hardware-specific backends may be skipped.

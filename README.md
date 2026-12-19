@@ -6,11 +6,12 @@ Apple Silicon Benchmarker runs bounded, sequential CPU, memory-copy, MLX/Metal, 
 
 ```sh
 python -m pip install silicon-bench
+silicon-bench-setup  # Apple Silicon macOS: prepare MLX and Core ML
 silicon-bench --profile quick --only cpu memory
 silicon-bench-report benchmark_raw.jsonl --json summary.json --html summary.html
 ```
 
-Python 3.12 or newer is required. The base package installs NumPy; unsupported hardware workloads are skipped. On Apple Silicon, install `python -m pip install 'silicon-bench[apple]'` to also install MLX and Core ML Tools. Core ML native bindings may require the source-build setup below on Python 3.14. The package release version is separate from the benchmark suite measurement version recorded in results.
+Python 3.12 or newer is required. On Apple Silicon macOS, pip installs NumPy, MLX and Core ML Tools into the selected Python environment. Run `silicon-bench-setup` from that environment before benchmarking: it checks the backends and, if necessary, installs CMake and builds missing Core ML native bindings for that Python. The build needs Git, Xcode Command Line Tools, and network access. It can take time. The `apple` extra remains available for compatibility. On other platforms, install the base package and omit the setup command; unavailable hardware workloads are skipped. The package release version is separate from the benchmark suite measurement version recorded in results.
 
 ## Run from a fresh clone
 
@@ -22,17 +23,17 @@ cd silicon-bench
 make run
 ```
 
-`make run` installs Homebrew Python 3.14 if needed, creates `.venv314`, installs the Python requirements and build tools, compiles Core ML Tools' native prediction bindings for that exact Python, then runs the full standard profile. Each run gets timestamped output paths so existing measurements are not overwritten:
+`make run` installs Homebrew Python 3.14 if needed, creates `.venv314`, installs the package and prepares the same Apple backends for that exact Python, then runs the full standard profile. Each run gets timestamped output paths so existing measurements are not overwritten:
 
 - `results/run-<timestamp>.jsonl`: detailed raw benchmark events
 - `results/summary-<timestamp>.json`: parsed human-readable summary
 - `results/summary-<timestamp>.html`: standalone HTML summary
 
-The first run takes longer because Core ML Tools and its native bindings are compiled locally. Its source/build tree is kept under the current user’s macOS temporary directory so compiler linker flags work even when the repository path contains spaces. Later `make run` calls reuse the environment and build. PyTorch is not needed. Core ML is asked to use all compute units, but its public prediction API does not confirm that operations ran on the ANE.
+When Core ML native bindings are unavailable, setup compiles them locally in a temporary directory and removes the build files afterward. Later `make run` calls reuse the environment. PyTorch is not needed. Core ML is asked to use all compute units, but its public prediction API does not confirm that operations ran on the ANE.
 
 To change output paths, pass Make variables, for example `make run RAW=results/m4pro.jsonl SUMMARY=results/m4pro.json HTML=results/m4pro.html`. The direct CLI supports `--profile quick|standard|thorough`, `--only cpu memory precision`, and `--skip-memory`; `--help` lists all choices. It refuses to replace an existing raw JSONL file unless `--overwrite` is supplied. `make setup` prepares the environment and Core ML bindings without running benchmarks.
 
-The Makefile expects Apple Silicon macOS, Homebrew, Xcode Command Line Tools, Git, and network access for dependency/source downloads. Python requirements are in `requirements.txt`. No PyTorch, model download, administrator access, account connection, or telemetry is required.
+The Makefile expects Apple Silicon macOS, Homebrew, Xcode Command Line Tools, Git, and network access for dependency/source downloads. Python dependencies are declared in `pyproject.toml`. No PyTorch, model download, administrator access, account connection, or telemetry is required.
 
 To parse an existing raw file independently:
 
@@ -66,8 +67,8 @@ The program runs locally and does not send results anywhere. JSONL, JSON, and HT
 ## Troubleshooting
 
 - If make run reports missing Xcode tools, run xcode-select --install, finish the installation, then retry.
-- The first run needs network access to install Python packages and fetch Core ML Tools source. If a download fails, rerun make run.
-- Core ML native modules are built for the active Python 3.14 venv. Do not copy them between Python versions or architectures.
+- Setup needs network access to install Python packages and, if necessary, fetch Core ML Tools source. If a download fails, rerun `silicon-bench-setup` or `make setup`.
+- Core ML native modules are built for the Python environment running setup. Do not copy them between Python versions or architectures.
 - If memory is constrained, use --skip-memory and/or select fewer categories with --only. The suite records unsupported or unavailable measurements with a reason.
 - Repeated runs use new timestamped raw and report files. Direct CLI use refuses to overwrite an existing raw file unless --overwrite is explicitly selected.
 
