@@ -37,7 +37,7 @@ class SetupTests(unittest.TestCase):
         self.assertEqual(run.call_args_list[1].args[0][:2], [sys.executable, "-c"])
         build.assert_not_called()
 
-    def test_missing_bindings_install_cmake_then_build(self):
+    def test_missing_bindings_install_build_tools_then_build(self):
         with (
             mock.patch.object(setup.sys, "platform", "darwin"),
             mock.patch.object(setup.platform, "machine", return_value="arm64"),
@@ -49,7 +49,7 @@ class SetupTests(unittest.TestCase):
             setup.setup()
         self.assertEqual(
             run.call_args_list[-1].args[0],
-            [sys.executable, "-m", "pip", "install", "cmake"],
+            [sys.executable, "-m", "pip", "install", "cmake", "setuptools"],
         )
         build.assert_called_once_with()
 

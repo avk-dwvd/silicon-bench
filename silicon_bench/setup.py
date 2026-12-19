@@ -140,7 +140,7 @@ def setup() -> None:
         print("Core ML native bindings already available; no build needed.")
         return
     print("Core ML native bindings are missing or unusable; building them.", flush=True)
-    run([sys.executable, "-m", "pip", "install", "cmake"])
+    run([sys.executable, "-m", "pip", "install", "cmake", "setuptools"])
     build_native_bindings()
     print("Apple backends are ready.")
 
