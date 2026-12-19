@@ -40,6 +40,15 @@ class PlatformAndConfigurationTests(unittest.TestCase):
         ):
             self.assertEqual(bench.available_memory_bytes(), 10 * 4096)
 
+    def test_available_memory_handles_invalid_page_size(self):
+        with (
+            mock.patch.object(bench.sys, "platform", "darwin"),
+            mock.patch.object(
+                bench, "cmdout", side_effect=["Pages free: 1.", "invalid"]
+            ),
+        ):
+            self.assertIsNone(bench.available_memory_bytes())
+
     def test_available_memory_unknown_when_probe_is_unavailable(self):
         with (
             mock.patch.object(bench.sys, "platform", "darwin"),

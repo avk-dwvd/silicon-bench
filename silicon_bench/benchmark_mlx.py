@@ -69,7 +69,10 @@ def available_memory_bytes() -> int | None:
     """Best-effort estimate of immediately free/reclaimable memory; never requires privileges."""
     if sys.platform == "darwin":
         text = cmdout(["/usr/bin/vm_stat"])
-        page_size = int(cmdout(["/usr/sbin/sysctl", "-n", "vm.pagesize"]) or 0)
+        try:
+            page_size = int(cmdout(["/usr/sbin/sysctl", "-n", "vm.pagesize"]) or 0)
+        except (TypeError, ValueError):
+            return None
         if text and page_size:
             pages = 0
             for label in (
