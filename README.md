@@ -11,7 +11,7 @@ silicon-bench --profile quick --only cpu memory
 silicon-bench-report benchmark_raw.jsonl --json summary.json --html summary.html
 ```
 
-Python 3.12 or newer is required. On Apple Silicon macOS, pip installs NumPy, MLX and Core ML Tools into the selected Python environment. Run `silicon-bench-setup` from that environment before benchmarking: it checks the backends and, if necessary, installs CMake and builds missing Core ML native bindings for that Python. The build needs Git, Xcode Command Line Tools, and network access. It can take time. The `apple` extra remains available for compatibility. On other platforms, install the base package and omit the setup command; unavailable hardware workloads are skipped. The package release version is separate from the benchmark suite measurement version recorded in results.
+Python 3.12 or newer is required. On Apple Silicon macOS, pip installs NumPy, MLX and Core ML Tools into the selected Python environment. Run `silicon-bench-setup` from that environment before benchmarking: it checks the backends and, if necessary, installs CMake and setuptools and builds missing Core ML native bindings for that Python. The build needs Git, Xcode Command Line Tools, and network access. It can take time. The `apple` extra remains available for compatibility. On other platforms, install the base package and omit the setup command; unavailable hardware workloads are skipped. The package release version is separate from the benchmark suite measurement version recorded in results.
 
 ## Run from a fresh clone
 
@@ -65,6 +65,9 @@ MLX/Metal hardware benchmarks require a compatible Apple Silicon Mac and a worki
 The program runs locally and does not send results anywhere. JSONL, JSON, and HTML outputs omit serial numbers, hardware UUIDs, and environment secrets. Known home and package path prefixes are scrubbed; outputs identify the raw file by its basename. Review local benchmark files before publishing them.
 
 ## Troubleshooting
+
+- If `silicon-bench-setup` is not found, check the installed version with `python -m pip show silicon-bench` and check that your virtual environment is active. Setup was added in 1.1.0. Upgrade with `python -m pip install --upgrade silicon-bench`; if pip still cannot see the latest release, try `python -m pip install --no-cache-dir --index-url https://pypi.org/simple/ --upgrade silicon-bench`. Run `python -m silicon_bench.setup` to use that interpreter directly.
+- If a Core ML build reports `No module named 'setuptools'`, upgrade to silicon-bench 1.1.1 or newer and rerun `silicon-bench-setup`. The setup command installs this build dependency when needed.
 
 - If make run reports missing Xcode tools, run xcode-select --install, finish the installation, then retry.
 - Setup needs network access to install Python packages and, if necessary, fetch Core ML Tools source. If a download fails, rerun `silicon-bench-setup` or `make setup`.

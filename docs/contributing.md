@@ -24,7 +24,7 @@ Contributions are welcome. Keep changes focused and consistent with the existing
    python -m pip install -e .
    ```
 
-   On Apple Silicon, run `silicon-bench-setup` in that environment to prepare MLX and Core ML before running hardware smoke tests. The setup command may install CMake and build missing native bindings.
+   On Apple Silicon, run `silicon-bench-setup` in that environment to prepare MLX and Core ML before running hardware smoke tests. The setup command may install CMake and setuptools and build missing native bindings.
 
    ```sh
    python -m unittest discover -s tests -v

@@ -14,7 +14,7 @@ silicon-bench-setup
 silicon-bench --profile quick --only cpu
 ```
 
-Pip installs NumPy, MLX and Core ML Tools on Apple Silicon. The setup command checks their imports and builds missing Core ML native bindings for the interpreter that runs the command. When a build is needed it installs CMake into that environment and requires Git, Xcode Command Line Tools, Python headers and library, and network access. The temporary source and build files are removed afterward. Setup can take time and can be rerun; it skips the build if native bindings already work.
+Pip installs NumPy, MLX and Core ML Tools on Apple Silicon. The setup command checks their imports and builds missing Core ML native bindings for the interpreter that runs the command. When a build is needed it installs CMake and setuptools into that environment and requires Git, Xcode Command Line Tools, Python headers and library, and network access. The temporary source and build files are removed afterward. Setup can take time and can be rerun; it skips the build if native bindings already work.
 
 Use an activated virtual environment so `python`, `pip` and `silicon-bench-setup` refer to the same installation. To choose an interpreter explicitly, run `python -m silicon_bench.setup` with that interpreter. The `apple` extra is retained for compatibility. On other platforms install the base package and skip Apple setup; unavailable hardware workloads are reported as skipped. `silicon-bench --help` and `silicon-bench-report --help` list the installed commands.
 
@@ -52,6 +52,9 @@ Use an activated virtual environment so `python`, `pip` and `silicon-bench-setup
 No PyTorch installation, model download, administrator access, account connection, or telemetry is required. Core ML Tools’ public prediction API does not confirm that operations ran on the ANE.
 
 ## Troubleshooting
+
+- If `silicon-bench-setup` is not found, first activate the intended virtual environment and run `python -m pip show silicon-bench`. The setup command was introduced in version 1.1.0. Upgrade with `python -m pip install --upgrade silicon-bench`. If pip does not see the latest release, retry without its cached index using `python -m pip install --no-cache-dir --index-url https://pypi.org/simple/ --upgrade silicon-bench`. Alternatively, run `python -m silicon_bench.setup` with the intended interpreter once it is upgraded.
+- If the Core ML build reports `No module named 'setuptools'`, upgrade to silicon-bench 1.1.1 or newer and rerun `silicon-bench-setup`. The command installs setuptools and CMake before building missing bindings.
 
 - If setup reports missing Xcode tools, run `xcode-select --install`, finish installation, then retry.
 - Setup needs network access to install Python packages and fetch the Core ML Tools 9.0 source. Retry `silicon-bench-setup` or `make setup` if a download fails.
