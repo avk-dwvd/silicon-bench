@@ -101,6 +101,7 @@ class PlatformAndConfigurationTests(unittest.TestCase):
                 bench, "mac_process_power_state", return_value=(False, "fair")
             ),
             mock.patch.object(bench, "available_memory_bytes", return_value=None),
+            mock.patch.object(bench, "MLX_IMPORT_ERROR", None),
             mock.patch.dict(sys.modules, {"mlx": None}),
         ):
             result = bench.detect()
@@ -253,7 +254,14 @@ class BenchmarkFunctionTests(unittest.TestCase):
         result = bench.bench_numpy(4, target_s=1e-8)
         self.assertEqual(result["correctness_status"], "passed")
         self.assertEqual(result["estimated_flops_per_call"], 2 * 4**3)
-        self.assertEqual(result["checksum"], 4.0)
+        self.assertEqual(result["input_seed"], 0)
+        self.assertEqual(result["validation"]["sample_shape"], [4, 4])
+        import numpy as np
+
+        rng = np.random.default_rng(0)
+        a = rng.standard_normal((4, 4), dtype=np.float32)
+        b = rng.standard_normal((4, 4), dtype=np.float32)
+        self.assertAlmostEqual(result["checksum"], float((a @ b).sum(dtype=np.float64)))
         self.assertGreater(result["timed_repetitions"], 0)
 
     def test_batch_timing_evaluates_distinct_results_together(self):

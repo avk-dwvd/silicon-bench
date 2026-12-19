@@ -555,14 +555,14 @@ def bench_numpy(n, target_s=1.0):
         import numpy as np
     except Exception as e:
         return skip(f"NumPy unavailable: {e}")
-    a = np.ones((n, n), dtype=np.float32)
-    b = np.ones((n, n), dtype=np.float32)
+    rng = np.random.default_rng(0)
+    a = rng.standard_normal((n, n), dtype=np.float32)
+    b = rng.standard_normal((n, n), dtype=np.float32)
     # This is BLAS-backed matmul; NumPy links the concrete provider reported below.
     c = a @ b
     repetitions = 0
     samples = []
     total = 0.0
-    target = 1.0
     target = target_s
     while total < target and repetitions < 5000:
         t = time.perf_counter()
@@ -576,7 +576,13 @@ def bench_numpy(n, target_s=1.0):
     cfg = getattr(np.__config__, "CONFIG", {})
     blas = cfg.get("Build Dependencies", {}).get("blas", {})
     provider = blas.get("name", "unknown") if isinstance(blas, dict) else "unknown"
-    correct = bool(np.isfinite(c).all() and np.all(c == n))
+    sample_n = min(n, 8)
+    reference = a[:sample_n, :].astype(np.float64) @ b[:, :sample_n].astype(np.float64)
+    sample = c[:sample_n, :sample_n].astype(np.float64)
+    max_error = float(np.max(np.abs(sample - reference)))
+    correct = bool(
+        np.isfinite(c).all() and np.allclose(sample, reference, rtol=1e-4, atol=1e-4)
+    )
     return {
         "matrix_size": [n, n],
         "timed_repetitions": repetitions,
@@ -586,7 +592,15 @@ def bench_numpy(n, target_s=1.0):
         "p95_seconds_per_call": stats["p95_seconds"],
         "estimated_flops_per_call": flops,
         "median_gflops": flops / stats["median_seconds"] / 1e9,
-        "checksum": float(c[0, 0]),
+        "checksum": float(c.sum(dtype=np.float64)),
+        "input_seed": 0,
+        "validation": {
+            "method": "FP64 reference for leading output block",
+            "sample_shape": [sample_n, sample_n],
+            "rtol": 1e-4,
+            "atol": 1e-4,
+            "max_absolute_error": max_error,
+        },
         "numpy_version": np.__version__,
         "blas_provider": provider,
         "blas_thread_policy": "runtime-dependent; not pinned",
