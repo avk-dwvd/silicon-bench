@@ -297,14 +297,18 @@ def write_outputs(s, path: Path, html_path: Path | None = None):
             )
             + "</td><td>"
             + html.escape(str(f.get("correctness_status", "not_checked")))
+            + "</td><td>"
+            + html.escape(
+                fmt(f.get("batch_amortized", {}).get("median_tflops", "unavailable"))
+            )
             + "</td></tr>"
             for f in formats
         )
         precision_table = (
             (
-                "<table><tr><th>Format</th><th>Median TFLOPS</th><th>Fastest sample</th><th>Correctness</th></tr>"
+                "<table><tr><th>Format</th><th>Median TFLOPS</th><th>Fastest sample</th><th>Correctness</th><th>Batch-amortized TFLOPS</th></tr>"
                 + fmt_rows
-                + "</table><p class='note'>Fastest sample is an observed timing, not theoretical hardware peak. Quantized paths use dense-equivalent operation counts when reported.</p>"
+                + "</table><p class='note'>Fastest sample is an observed timing, not theoretical hardware peak. Batch timing includes dispatch and synchronization. Quantized paths use dense-equivalent operation counts when reported.</p>"
             )
             if fmt_rows
             else "<p>Precision-specific MLX results not recorded.</p>"

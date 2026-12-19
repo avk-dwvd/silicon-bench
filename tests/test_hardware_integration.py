@@ -62,6 +62,8 @@ class MLXHardwareIntegrationTests(unittest.TestCase):
             if item["status"] == "ok":
                 self.assertEqual(item["correctness_status"], "passed")
                 self.assertGreater(item["median_tflops"], 0)
+                self.assertEqual(item["batch_amortized"]["status"], "ok")
+                self.assertGreater(item["batch_amortized"]["median_tflops"], 0)
 
     def test_transformer_prefill_decode_and_gradient_update_smoke(self):
         cfg = {

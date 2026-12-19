@@ -322,7 +322,7 @@ def sizes(
         )
         ** 2
         * 4
-        * 5,
+        * 9,
         "policy": "copy buffers use installed-memory class and are capped at 256 MiB; available memory is checked before allocation; matrix/model sizes may fall back under severe memory pressure",
     }
 
@@ -688,6 +688,22 @@ def mlx_bench(config):
     return info
 
 
+def batch_matmul_timings(fn, evaluate, *, batch_size=4, target_seconds=0.25):
+    """Time distinct matmul results submitted before one synchronization per batch."""
+    samples = []
+    aggregate = 0.0
+    last = None
+    while (not samples or aggregate < target_seconds) and len(samples) < 16:
+        start = time.perf_counter()
+        outputs = [fn() for _ in range(batch_size)]
+        evaluate(*outputs)
+        elapsed = time.perf_counter() - start
+        samples.append(elapsed)
+        aggregate += elapsed
+        last = outputs[-1]
+    return samples, last
+
+
 def precision_throughput_bench(cfg):
     """Measure synchronized observed dense and quantized MLX GPU matmul throughput."""
     if MLX_IMPORT_ERROR:
@@ -702,7 +718,7 @@ def precision_throughput_bench(cfg):
     n = cfg["precision_matmul_n"]
     target = cfg["timing_seconds"]["precision_per_format"]
     max_repetitions = 2000
-    estimated_working_set = n * n * 4 * 5
+    estimated_working_set = n * n * 4 * 9
     available = cfg.get("available_ram_bytes_estimate")
     if available is not None and available < estimated_working_set * 2:
         return skip(
@@ -758,9 +774,46 @@ def precision_throughput_bench(cfg):
             correct = (
                 finite and shape_ok and math.isfinite(nrmse) and nrmse <= tolerance
             )
+            batch = {"status": "skipped", "reason": "batch timing not attempted"}
+            try:
+                batch_samples, batch_result = batch_matmul_timings(
+                    fn, mx.eval, batch_size=4, target_seconds=min(target, 0.25)
+                )
+                batch_stats = sample_stats(batch_samples)
+                batch_finite = bool(mx.all(mx.isfinite(batch_result)).item())
+                batch_shape_ok = tuple(batch_result.shape) == (n, n)
+                batch_nrmse = float(
+                    (
+                        mx.sqrt(
+                            mx.mean((batch_result.astype(mx.float32) - reference) ** 2)
+                        )
+                        / mx.maximum(mx.sqrt(mx.mean(reference * reference)), 1e-12)
+                    ).item()
+                )
+                batch_correct = (
+                    batch_finite
+                    and batch_shape_ok
+                    and math.isfinite(batch_nrmse)
+                    and batch_nrmse <= tolerance
+                )
+                batch = {
+                    "status": "ok" if batch_correct else "failed_correctness",
+                    "batch_size": 4,
+                    "timed_batches": len(batch_samples),
+                    "median_seconds_per_batch": batch_stats["median_seconds"],
+                    "median_seconds_per_matmul": batch_stats["median_seconds"] / 4,
+                    "median_tflops": tflops(flops * 4, batch_stats["median_seconds"]),
+                    "correctness_status": "passed" if batch_correct else "failed",
+                    "normalized_rmse_vs_fp32": batch_nrmse,
+                    "method": "four distinct matmul results submitted before a single mx.eval; includes Python dispatch and synchronization",
+                }
+                correct = correct and batch_correct
+            except Exception as e:
+                batch = {"status": "skipped", "reason": f"{type(e).__name__}: {e}"}
             results.append(
                 {
                     "format": name,
+                    "batch_amortized": batch,
                     "status": "ok",
                     "correctness_status": "passed" if correct else "failed",
                     "method": method,

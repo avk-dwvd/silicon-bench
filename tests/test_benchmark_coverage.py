@@ -256,6 +256,26 @@ class BenchmarkFunctionTests(unittest.TestCase):
         self.assertEqual(result["checksum"], 4.0)
         self.assertGreater(result["timed_repetitions"], 0)
 
+    def test_batch_timing_evaluates_distinct_results_together(self):
+        created = []
+        evaluated = []
+
+        def work():
+            result = object()
+            created.append(result)
+            return result
+
+        def evaluate(*results):
+            evaluated.append(results)
+
+        samples, last = bench.batch_matmul_timings(
+            work, evaluate, batch_size=4, target_seconds=0
+        )
+        self.assertEqual(len(samples), 1)
+        self.assertEqual(len(created), 4)
+        self.assertEqual(evaluated, [tuple(created)])
+        self.assertIs(last, created[-1])
+
     def test_mlx_benchmarks_skip_when_mlx_import_failed(self):
         with mock.patch.object(bench, "MLX_IMPORT_ERROR", "ModuleNotFoundError: mlx"):
             cfg = {
