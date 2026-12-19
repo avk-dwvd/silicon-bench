@@ -164,6 +164,25 @@ class PlatformAndConfigurationTests(unittest.TestCase):
         self.assertEqual(high["memory_threads"], 8)
         self.assertEqual(high["duration_scale"], 3.0)
 
+    def test_memory_size_is_stable_across_profiles_and_free_memory(self):
+        sizes = [
+            bench.sizes(
+                {
+                    "ram_bytes": 24 * 1024**3,
+                    "available_ram_bytes_estimate": available,
+                    "logical_cpu_count": 8,
+                },
+                "all",
+                profile,
+            )["memory_bytes_per_buffer"]
+            for available, profile in (
+                (512 * 1024**2, "quick"),
+                (8 * 1024**3, "standard"),
+                (16 * 1024**3, "thorough"),
+            )
+        ]
+        self.assertEqual(sizes, [256 * 1024**2] * 3)
+
     def test_size_memory_copy_cap_and_profile_timings(self):
         cfg = bench.sizes(
             {
@@ -205,6 +224,12 @@ class BenchmarkFunctionTests(unittest.TestCase):
         self.assertEqual(result["correctness_status"], "passed")
         self.assertEqual(len(result["samples_seconds"]), 3)
         self.assertGreater(result["operations_per_second"], 0)
+
+    def test_memory_copy_skips_under_memory_pressure(self):
+        with mock.patch.object(bench, "available_memory_bytes", return_value=100):
+            result = bench.bench_memory(64, 2, target_s=0.001)
+        self.assertEqual(result["status"], "skipped")
+        self.assertIn("working-set budget", result["reason"])
 
     @unittest.skipUnless(
         __import__("importlib").util.find_spec("numpy"), "NumPy is required"

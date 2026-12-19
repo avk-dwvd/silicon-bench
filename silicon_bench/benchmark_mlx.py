@@ -279,18 +279,19 @@ def sizes(
     available = spec.get("available_ram_bytes_estimate")
     constrained_ram = min(ram, available) if available else ram
     # Keep matrix/model dimensions stable for a given installed-memory class.
-    # Use transient available memory for buffer sizing and preflight instead.
+    # Use transient available memory only for allocation preflight and model fallback.
     sizing_ram = ram
     cores = spec.get("physical_cpu_count") or spec["logical_cpu_count"]
     scale = {"quick": 0.25, "standard": 1.0, "thorough": 3.0}[profile]
     # Restrict allocations to a small fraction of RAM; --all chooses predictable, laptop-safe workloads.
-    cap = max(16 * 1024**2, min(256 * 1024**2, constrained_ram // 64))
+    cap = max(16 * 1024**2, min(256 * 1024**2, ram // 64))
     matrix_cap = max(16 * 1024**2, min(256 * 1024**2, ram // 64))
     if constrained_ram < 2 * 1024**3:
         sizing_ram = min(sizing_ram, constrained_ram)
     return {
         "cpu_iterations": 2_000_000 if requested == "all" else 500_000,
         "memory_bytes_per_buffer": cap,
+        "available_ram_bytes_estimate": available,
         "memory_threads": max(1, min(cores, 16)),
         "matrix_n": max(128, min(768, int((matrix_cap // 16) ** 0.5))),
         "transformer_seq": 128 if sizing_ram >= 16 * 1024**3 else 64,
@@ -322,7 +323,7 @@ def sizes(
         ** 2
         * 4
         * 5,
-        "policy": "stable matrix/model sizes by installed-memory class; copy buffers use best-effort available memory; large allocation is preflighted; each copy buffer capped at 256 MiB",
+        "policy": "copy buffers use installed-memory class and are capped at 256 MiB; available memory is checked before allocation; matrix/model sizes may fall back under severe memory pressure",
     }
 
 
@@ -486,12 +487,17 @@ def bench_cpu(n, target_s=0.35):
 
 
 def bench_memory(byte_count, threads, target_s=0.75):
+    threads = max(1, min(int(threads), os.cpu_count() or 1))
+    elements = max(threads, int(byte_count))
+    available = available_memory_bytes()
+    if available is not None and available < elements * 4:
+        return skip(
+            f"estimated available memory ({available} bytes) is below the conservative copy working-set budget ({elements * 4} bytes)"
+        )
     try:
         import numpy as np
     except Exception as e:
         return skip(f"NumPy unavailable for memory bandwidth benchmark: {e}")
-    threads = max(1, min(int(threads), os.cpu_count() or 1))
-    elements = max(threads, int(byte_count))
     source = np.ones(elements, dtype=np.uint8)
     destination = np.zeros(elements, dtype=np.uint8)
     ranges = [
